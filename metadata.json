@@ -1,0 +1,6 @@
+{
+  "name": "Voice Weather Assistant",
+  "description": "A voice-controlled weather assistant that listens for city names, fetches real-time weather data, and speaks the results back to you.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}
