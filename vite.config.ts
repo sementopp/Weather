@@ -6,7 +6,7 @@ import {defineConfig, loadEnv} from 'vite';
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
-    // base: '/YOUR_REPOSITORY_NAME/', // Раскомментируйте и замените на имя вашего репозитория для GitHub Pages
+    base: '/Weather/', // Раскомментируйте и замените на имя вашего репозитория для GitHub Pages
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
