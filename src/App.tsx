@@ -373,7 +373,7 @@ const TRANSLATIONS: Record<Language, TranslationSet> = {
       voiceReportStart: 'Em {city} está agora {desc}. A temperatura é de {temp} graus.',
       voiceAir: 'A qualidade do ar está {label}.',
       voiceDetails: 'A máxima hoje é {max}, a mínima {min}. Probabilidade de chuva {prob} por cento.',
-      voiceForecast: 'Previsão para amanhã: {desc}, até {temp} grados.'
+      voiceForecast: 'Previsão para amanhã: {desc}, até {temp} graus.'
     },
     weather: {
       0: 'Céu limpo', 1: 'Principalmente limpo', 2: 'Parcialmente nublado', 3: 'Encoberto',
@@ -469,11 +469,34 @@ const getAQIDescription = (aqi: number, lang: Language = 'ru') => {
 
 const speak = (text: string, langCode: string = 'ru-RU', onStart?: () => void, onEnd?: () => void) => {
   if (!window.speechSynthesis) return;
+  
+  // Create a keep-alive interval for Chrome which cuts off speech after 15 seconds
+  let keepAliveInterval: any;
+  
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = langCode;
   utterance.rate = 1.0;
-  if (onStart) utterance.onstart = onStart;
-  if (onEnd) utterance.onend = onEnd;
+  
+  utterance.onstart = () => {
+    if (onStart) onStart();
+    keepAliveInterval = setInterval(() => {
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+        window.speechSynthesis.resume();
+      }
+    }, 14000);
+  };
+  
+  utterance.onend = () => {
+    if (onEnd) onEnd();
+    clearInterval(keepAliveInterval);
+  };
+
+  utterance.onerror = () => {
+    clearInterval(keepAliveInterval);
+    if (onEnd) onEnd();
+  };
+  
   window.speechSynthesis.speak(utterance);
 };
 
@@ -611,7 +634,7 @@ export default function App() {
     recognition.continuous = false; // Switch to false for better compatibility
     recognition.interimResults = true;
     recognition.lang = t.code;
-
+    
     recognition.onstart = () => {
       // Recognition started
     };
@@ -670,7 +693,7 @@ export default function App() {
         } catch (e) {}
       }
     };
-  }, []); // Run only once on mount
+  }, [t.code]); // Restart when language changes
 
   // --- Weather Logic ---
 
@@ -859,6 +882,14 @@ export default function App() {
   }, [handleVoiceCommand]);
 
   const toggleListening = () => {
+    // Warm-up/Unlock speech synthesis for mobile devices on user gesture
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const silent = new SpeechSynthesisUtterance('');
+      silent.volume = 0;
+      window.speechSynthesis.speak(silent);
+    }
+
     if (isListening) {
       stopRecognition();
     } else {
